@@ -11,6 +11,12 @@ class User
   end
 
   def self.file_read
+      unless File.exist?('database/users.json')
+        Dir.mkdir('database') unless Dir.exist?('database')
+        File.write('database/users.json', '[]')
+      end
+
+
     file = File.read('database/users.json')
     JSON.parse(file)
   end
@@ -34,8 +40,13 @@ class User
     end
 
     def self.create(email, password)
+      return nil if find.by_email(email)
       users = file_read
-      id = users.length + 1 
+
+
+      last_id = users.map { |u| u['id'].to_i }.max || 0
+      id = last_id + 1 
+
       password_hash = BCrypt::Password.create(password)
       user = User.new(id,email, password_hash)
       users << { 'id' => user.id, 'email' => user.email, 'password_hash' => user.password_hash }
@@ -45,8 +56,8 @@ class User
 
     def password_valid?(password)
       BCrypt::Password.new(password_hash) == password
+      recuse BCrypt::Errors::invalidHash
+      false
     end
-
-
 
 end
